@@ -889,6 +889,21 @@ fn test_full() {
         .stderr_contains("No space left on device");
 }
 
+// Android opens /dev/null on a closed stdout before the program starts.
+#[cfg(all(unix, not(target_os = "android")))]
+#[uutests::wasi_ignore(NoSubprocessSpawning)]
+#[rstest]
+#[case::closed(r#"exec "$0" join fields_1.txt fields_2.txt >&-"#)]
+#[case::read_only(r#"exec "$0" join fields_1.txt fields_2.txt 1</dev/null"#)]
+fn test_unwritable_stdout(#[case] command: &str) {
+    let ts = TestScenario::new(util_name!());
+    ts.cmd("sh")
+        .args(&["-c", command])
+        .arg(&ts.bin_path)
+        .fails_with_code(1)
+        .stderr_only("join: Bad file descriptor\n");
+}
+
 #[uutests::wasi_ignore(NonUtf8ArgsUnsupported)]
 #[test]
 #[cfg(target_os = "linux")]
