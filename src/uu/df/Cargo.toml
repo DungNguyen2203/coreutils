@@ -20,7 +20,7 @@ clap = { workspace = true }
 fluent = { workspace = true }
 thiserror = { workspace = true }
 unicode-width = { workspace = true }
-uucore = { workspace = true, features = ["libc", "fsext", "parser-size", "fs"] }
+uucore = { workspace = true, features = ["libc", "fsext", "parser-size", "fs", "rustix"] }
 
 [dev-dependencies]
 temp-env = { workspace = true }
