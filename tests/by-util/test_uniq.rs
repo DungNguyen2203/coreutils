@@ -8,6 +8,10 @@
 use rstest::rstest;
 use uutests::at_and_ucmd;
 use uutests::new_ucmd;
+#[cfg(all(unix, not(target_os = "android")))]
+use uutests::util::TestScenario;
+#[cfg(all(unix, not(target_os = "android")))]
+use uutests::util_name;
 
 static INPUT: &str = "sorted.txt";
 static OUTPUT: &str = "sorted-output.txt";
@@ -1320,6 +1324,22 @@ fn test_failed_write_is_reported() {
         .set_stdout(std::fs::File::create("/dev/full").unwrap())
         .fails()
         .stderr_is("uniq: write error: No space left on device\n");
+}
+
+// Android opens /dev/null on a closed stdout before the program starts.
+#[cfg(all(unix, not(target_os = "android")))]
+#[uutests::wasi_ignore(NoSubprocessSpawning)]
+#[rstest]
+#[case::closed(r#"exec "$0" uniq sorted.txt >&-"#)]
+#[case::dash(r#"exec "$0" uniq sorted.txt - >&-"#)]
+#[case::read_only(r#"exec "$0" uniq sorted.txt 1</dev/null"#)]
+fn test_unwritable_stdout(#[case] command: &str) {
+    let ts = TestScenario::new(util_name!());
+    ts.cmd("sh")
+        .args(&["-c", command])
+        .arg(&ts.bin_path)
+        .fails_with_code(1)
+        .stderr_only("uniq: write error: Bad file descriptor\n");
 }
 
 #[cfg(all(target_os = "linux", not(wasi_runner)))]
